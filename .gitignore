@@ -1,16 +1,27 @@
-# macOS
-.DS_Store
+# This is a PUBLIC repo serving edmogrows.co.uk.
+# Whitelist approach: everything is ignored unless listed below,
+# so content folders, footage and personal files can never be
+# committed by accident.
 
-# Original source photos/videos — not used by the site (web copies live in images/ and videos/)
-Me (Ed) /
-Q Homes/
-Festivals Speaker Slots/
+/*
 
-# Compressed but unused on the site (41MB)
-videos/qhomes-2.mp4
+# Site files
+!/index.html
+!/README.md
+!/serve.py
+!/CNAME
+!/.gitignore
+!/.claude
 
-# Not site content: raw footage (7.5GB) and personal files
-Raw Market Garden Footage Build + First Season/
-email-signature/
-Logo/
+# Site media
+!/images
+!/videos
+/videos/*
+!/videos/qhomes-1.mp4
+
+# Form backend worker
+!/worker
 worker/node_modules/
+
+# macOS noise inside allowed folders
+.DS_Store
