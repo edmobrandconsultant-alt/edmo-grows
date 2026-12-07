@@ -1109,11 +1109,16 @@ p + p { margin-top: 1em; }
             <option>£15,000+</option>
           </select>
         </label>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;height:0;opacity:0">
         <button class="btn btn-primary" type="submit">Send</button>
-        <p class="modal-note">Sending opens an email to hey@edmogrows.co.uk with your answers already filled in.</p>
+        <p class="modal-note">Your message comes straight to my inbox. I'll get back to you soon.</p>
       </form>
+      <div id="enquiry-success" hidden>
+        <p><strong>Sent!</strong> Your message is on its way to my inbox. I'll get back to you soon.</p>
+        <button class="btn btn-primary" type="button" id="close-success">Close</button>
+      </div>
       <div id="enquiry-fallback" hidden>
-        <p>Your email app should have opened with your message ready to send. If nothing happened, copy your message below and email it to <a href="mailto:hey@edmogrows.co.uk">hey@edmogrows.co.uk</a>.</p>
+        <p>Sorry, sending didn't work just now. Copy your message below and email it to <a href="mailto:hey@edmogrows.co.uk">hey@edmogrows.co.uk</a>, or try again in a minute.</p>
         <textarea id="enquiry-copy" rows="8" readonly></textarea>
         <button class="btn btn-primary" type="button" id="copy-enquiry">Copy message</button>
       </div>
@@ -1131,6 +1136,7 @@ p + p { margin-top: 1em; }
       if (e) e.preventDefault();
       enquiryForm.hidden = false;
       document.getElementById('enquiry-fallback').hidden = true;
+      document.getElementById('enquiry-success').hidden = true;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
       modal.querySelector('input[name="name"]').focus();
@@ -1151,20 +1157,45 @@ p + p { margin-top: 1em; }
     const copyBox = document.getElementById('enquiry-copy');
     const copyBtn = document.getElementById('copy-enquiry');
 
-    enquiryForm.addEventListener('submit', function (e) {
+    const FORM_ENDPOINT = 'https://edmogrows-forms.edmo-brandconsultant.workers.dev';
+
+    enquiryForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       const data = new FormData(enquiryForm);
-      const message =
-        'Who I am:\n' + data.get('name') + '\n\n' +
-        'What I need help with:\n' + data.get('help') + '\n\n' +
-        'Contact details:\n' + data.get('contact') +
-        (data.get('budget') ? '\n\nBudget range:\n' + data.get('budget') : '');
-      copyBox.value = message;
-      enquiryForm.hidden = true;
-      fallback.hidden = false;
-      const subject = encodeURIComponent('Website enquiry from ' + data.get('name'));
-      window.location.href = 'mailto:hey@edmogrows.co.uk?subject=' + subject + '&body=' + encodeURIComponent(message);
+      const submitBtn = enquiryForm.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+      try {
+        const res = await fetch(FORM_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: data.get('name'),
+            help: data.get('help'),
+            contact: data.get('contact'),
+            budget: data.get('budget') || '',
+            website: data.get('website') || ''
+          })
+        });
+        if (!res.ok) throw new Error('send failed');
+        enquiryForm.hidden = true;
+        document.getElementById('enquiry-success').hidden = false;
+        enquiryForm.reset();
+      } catch (err) {
+        copyBox.value =
+          'Who I am:\n' + data.get('name') + '\n\n' +
+          'What I need help with:\n' + data.get('help') + '\n\n' +
+          'Contact details:\n' + data.get('contact') +
+          (data.get('budget') ? '\n\nBudget range:\n' + data.get('budget') : '');
+        enquiryForm.hidden = true;
+        fallback.hidden = false;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send';
+      }
     });
+
+    document.getElementById('close-success').addEventListener('click', closeEnquiry);
 
     copyBtn.addEventListener('click', function () {
       copyBox.select();
